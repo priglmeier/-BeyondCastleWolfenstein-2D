@@ -240,4 +240,9 @@ as a key is pressed.
 
 ## License
 
-MIT License: see `LICENSE`.
+PolyForm Noncommercial License 1.0.0: see `LICENSE`. You may use, copy,
+change, and share this software for any noncommercial purpose. Selling it,
+or cartridges or other copies of it, is not allowed without the author's
+permission.
+
+Required Notice: Copyright (c) 2026 Priglmeier
