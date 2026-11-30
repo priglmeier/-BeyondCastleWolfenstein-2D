@@ -1,23 +1,15 @@
 # Beyond Castle Wolfenstein 2D
 
 A TI-99/4A cartridge port of Beyond Castle Wolfenstein, in TMS9900 assembly.
-See `design.md` for the design decisions and `translation.md` for which
-routines are translated and checked.
+See `design.md` for the design decisions.
 
 ## Build
 
     ./build.sh
 
 This fetches the xdt99 tools into `~/xdt99` if needed, converts the game
-data from the Rust port, assembles `src/main.asm` into a 32-bank cartridge,
-steps through all 64 rooms checking each against the Python reference,
-compares new bunkers with the Rust port, saves and resumes a game
-(`test/test_save.py`), checks the "Not saved" path (`test/test_notsaved.py`) and joystick 1
-(`test/test_joystick.py`), the CTRL and FCTN keys (`test/test_ctrlkeys.py`),
-saving to disk with a pretend disk controller (`test/test_disk.py`), the
-room drawn again after the wall flash (`test/test_wallbump.py`), the placed
-bomb staying put (`test/test_bomb.py`), and
-writes screenshots.
+data, assembles `src/main.asm` into the cartridge, runs the build's
+checks, and writes screenshots.
 
 Output in `build/`:
 
@@ -39,7 +31,7 @@ two used most there. Delete a file to get the PC's picture back.
 
 ## Voices
 
-The build uses the PC version's voices from the Rust port. To use your
+The build uses the PC version's voices. To use your
 own, put them in `data/voices`, one file each (WAV or any format ffmpeg
 reads, mono, short); a missing file keeps the PC voice:
 
@@ -153,90 +145,15 @@ dumps every couple of seconds) and the console output kept in
 
     cd ~/Documents/Code_Projects/BeyondCastleWolfenstein-2D/BCW2D_MAME; and mame ti99_4a -rompath ~/Documents/Code_Projects/mame_roms -ioport peb -ioport:peb:slot2 32kmem -ioport:peb:slot8 tifdc -flop1 <disk>.dsk -cart BCW2D.rpk -window -debug -debugscript bcw_debug.dbg -log -oslog 2>&1 | tee mame_console.log
 
-## Checking translated routines against the Rust port
-
-    python3 test/record_traces.py                 # everything
-    python3 test/record_traces.py demo direct     # some scenarios
-
-Scenarios: `demo`, `walk_1985`, `walk_42`, `walk_1941`, `direct`, `toolkeys` (the tool kit and keys, only when named) (also as two halves, `direct_rec` then `direct_test`, when one command may run only a few minutes). Each takes
-10 to 20 seconds. This needs a Rust compiler. Without root, Ubuntu's packages can be unpacked
-into `~/rust`:
-
-    mkdir -p ~/rustdeb && cd ~/rustdeb
-    apt-get download rustc cargo libstd-rust-1.75 libstd-rust-dev libssh2-1
-    for d in *.deb; do dpkg -x $d ~/rust; done
-    export LD_LIBRARY_PATH=~/rust/usr/lib/x86_64-linux-gnu:~/rust/usr/lib
-
-The Rust port is copied and built in `~/bcw-oracle`; it is never changed.
-
-## QA: the whole game against the Rust port
-
-    python3 tools/qa.py 1 2                          # random walks
-    python3 tools/qa.py --polls 3960 --keys test/qa/wrong_pass.keys
-    python3 tools/qa.py --polls 3990 --keys test/qa/bribe.keys
-    python3 tools/qa.py --polls 3990 --passes 18 --keys test/qa/right_pass.keys
-
-The same keys are played on the headless TI and in the Rust port, and the
-whole game state (the variables and the bunker) is compared at every
-keyboard read. In `build/qa/`: `NAME_lock.txt` (agree, or the first read
-where they differ and the variables that differ), `NAME_events.log` (room,
-level, cell, passes, the pass shown, marks, bullets, aid kits, bombs,
-health, gun, alarm, a guard waiting for a pass, the status text, the room's
-objects). A run is about 30 keyboard reads a second; one command may run
-only a few minutes, so keep `--polls` near 4000. `--passes` plays the TI
-alone (no comparison). `QA_ROWS=1` also logs the four status rows.
-
-`--perf` also estimates the TI's CPU time per video frame (the
-listing's cycle counts plus wait states; slower): the busy cycles between
-frames (50,000 is one frame), the frames missed (and those while a voice
-plays, which the CPU plays itself), where the longest waits were, and the
-game's own counters (`MISSED`, `LATE`).
-
-The end of the game (the guard rooms before room 60, the bomb by the
-bulletproof door, the walk out, the win), for bunkers C, A and E (E reads
-`build/qa/OPTIONZ.DAT`, a bunker from the BCW Editor):
-
-    python3 test/test_endgame.py C A E --perf          # about an hour each
-    python3 test/test_endgame.py C --guards-only --perf --polls 4000
-    python3 test/test_win.py C A E                     # the win at each skill level
-
-`test_endgame.py` saves a game near room 60 and resumes it on both
-machines; a driver plays the TI (passes shown, "Come here !" answered)
-and its keys are played again in the Rust port. Its comparison leaves out
-the two sound bytes the TI's silent guard steps do not set (more than 2
-guards in a room). The TI's Heil pacing in room 60 (at least 3 s apart)
-makes the two differ from the first Heil there on. `test_win.py` marks
-the bomb as set in room 60 in a new game and walks out of room 1 and
-back: the blast, the end picture, the telegram, the next skill level,
-the new game, the menu and menu C (screens in `build/qa/win_*.png`).
-
-Also in `test/qa/`: `desk_officer.keys` (shoot the officer at his desk
-in room 2 from below, then search from beside the desk).
-
-    python3 test/test_sprites.py 31 --polls 2600     # the sprite check
-    python3 test/test_sprites.py --keys test/qa/desk_officer.keys --polls 700
-    python3 test/test_sprites.py --crowd --polls 120 --keys test/qa/idle.keys
-
-`test/test_sprites.py` checks every sprite update: every character
-sprite in the list once, at its cell, in its own patterns, the patterns
-in video memory the picture's, each character shown whole within a few
-frames on crowded lines, and nothing below the room.
-
-During a QA run the TI waits like the PC (QAMODE, `>B0FE`), so the game
-reads the keyboard as often as the PC; in play a waiting step goes as soon
-as a key is pressed.
-
 ## Folders
 
 - `src/main.asm`: the cartridge program; `src/rooms.asm`: moving between
   cells and rooms.
 - `src/gen/`: data written by `tools/convert.py` (do not edit).
-- `tools/convert.py`: data conversion from the Rust port.
+- `tools/convert.py`: converts the game data.
 - `tools/ti99harness.py`: headless TI-99/4A for tests and screenshots.
 - `data/`: `optiona.dat` and `optionc.dat` from the original DOS release.
-- `test/`: checks run by `build.sh`, and `test/record_traces.py`.
-- `tools/oracle.py`: records routine calls in a private copy of the Rust
-  port.
+- `test/`: checks run by `build.sh`.
 
 ## License
 
