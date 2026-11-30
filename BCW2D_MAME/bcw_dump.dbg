@@ -1,0 +1,6 @@
+save bcw_scratch.bin,8300,100
+save bcw_ram_low.bin,2000,2000
+save bcw_ram_high.bin,a000,6000
+save bcw_vdp.bin,0:vdp,4000
+trace bcw_trace.txt
+go
