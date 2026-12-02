@@ -552,3 +552,55 @@ ABL    DECT R10
        MOVB R0,@C_V4787+1
        MOV  *R10+,R11
        RT
+
+*---------------------------------------------------------------
+* Three pattern tables (Dec 2026): the real TMS9918A, in bitmap mode
+* with fewer than three pattern tables (VDP register 4 & 3 not 3),
+* shows sprites 8-31 that are in the top third again in the thirds
+* below (Greg's TI and testers; JS99er emulates it, MAME does not). So
+* VR4 is >03 and each pattern is in all three thirds; the color table
+* stays shared (VR3 >9F).
+* P3W: the 8 bytes at R1 into pattern address R0 (in the 1st third) +
+* >0800 and + >1000. Changes R0, R13, R14.
+* PAT3A: the whole 1st third's patterns into the 2nd and 3rd. Changes
+* R0, R1, R3, R13, R14.
+*---------------------------------------------------------------
+P3W    DECT R10
+       MOV  R11,*R10
+       AI   R0,>0800
+P3W1   DECT R10
+       MOV  R0,*R10
+       BL   @VWADR
+       MOV  R1,R13
+       LI   R14,8
+P3W2   MOVB *R13+,@VDPWD
+       DEC  R14
+       JNE  P3W2
+       MOV  *R10+,R0
+       AI   R0,>0800
+       CI   R0,>1800
+       JL   P3W1
+       MOV  *R10+,R11
+       RT
+PAT3A  DECT R10
+       MOV  R11,*R10
+       CLR  R3
+PA1    MOV  R3,R0
+       SWPB R0
+       MOVB R0,@VDPWA
+       SWPB R0
+       MOVB R0,@VDPWA
+       LI   R1,STBUF
+       LI   R14,8
+PA2    MOVB @VDPRD0,*R1+
+       DEC  R14
+       JNE  PA2
+       MOV  R3,R0
+       LI   R1,STBUF
+       BL   @P3W
+       AI   R3,8
+       CI   R3,>0800
+       JL   PA1
+       MOV  *R10+,R11
+       RT
+

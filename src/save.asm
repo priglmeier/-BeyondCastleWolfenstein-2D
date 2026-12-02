@@ -4,9 +4,9 @@
 *
 * The PC writes the bunker (the 900h segment, 16 KB) to a file. The
 * TI packs it (tools/pack.py is the same packer in Python) into the
-* memory left over: >A454->AF5F and >B450->BFFF in RAM, and >0800->17FF
-* and >2800->37D7 in video memory (free since the three screen thirds
-* share one pattern and color table). The save lasts until the TI is
+* memory left over: >A454->AF5F and >B450->BFFF in RAM, and >2800->37D7
+* in video memory (free since the three screen thirds share one color
+* table; each has its own patterns since Dec 2026, redraw.asm PAT3A). The save lasts until the TI is
 * turned off; a magic word and a checksum tell whether one is there.
 *****************************************************************
 
@@ -24,12 +24,12 @@ STWR   EQU  >A44E              1 writing, 0 reading
 STFULL EQU  >A450              1 when the packed game did not fit
 CKS    EQU  >A452              running sum
 MAGIC  DATA >B5C2
-SVMAX  EQU  >0B0C+>0BB0+>1000+>0FD8   the bytes SEGS holds
+PKLEN  EQU  >346F              13423 (256 + 63 * 209): the bunker without the rooms' bytes >51->7F
+SVMAX  EQU  >0B0C+>0BB0+>0FD8   the bytes SEGS holds
 
 * the memory the packed game goes in: type, address, length
 SEGS   DATA 0,>A454,>0B0C
        DATA 0,>B450,>0BB0
-       DATA 1,>0800,>1000
        DATA 1,>2800,>0FD8        (>37D8->3FFF: the disk controller's, disk.asm)
        DATA -1
 
@@ -124,6 +124,8 @@ GET3   MOV  R0,R7
 *---------------------------------------------------------------
 PACK   DECT R10
        MOV  R11,*R10
+       BL   @FARCAL            TI: the rooms' unused bytes left out
+       DATA SQZ,>6008          (mainloop.asm; Dec 2026)
        CLR  @SVMAG             no save while packing
        CLR  @SVDISK            (nor on the disk yet)
        LI   R0,1
@@ -135,11 +137,11 @@ PK0    SETO *R1+
        JNE  PK0
        CLR  R3
        CLR  R4
-PKL    CI   R3,>4000
+PKL    CI   R3,PKLEN
        JHE  PKEND
        MOV  R3,R0
        AI   R0,2
-       CI   R0,>4000
+       CI   R0,PKLEN
        JHE  PKLIT
        CLR  R0                 the hash of 3 bytes
        MOVB @S9(R3),@WS+1
@@ -175,7 +177,7 @@ PKM    CI   R2,10
        JEQ  PKM2
        MOV  R3,R6
        A    R2,R6
-       CI   R6,>4000
+       CI   R6,PKLEN
        JHE  PKM2
        MOV  R8,R1
        A    R2,R1
@@ -214,7 +216,9 @@ PKEND  BL   @PKFLSH
        BL   @STUSED
        MOV  R0,@SVLEN
        MOV  @MAGIC,@SVMAG
-PKX    MOV  *R10+,R11
+PKX    BL   @FARCAL            the bunker as it was
+       DATA UNSQ,>6008
+       MOV  *R10+,R11
        RT
 * PKFLSH: write the literals waiting (R4 bytes from R5); keeps R2,R8,R9
 PKFLSH MOV  R4,R4
@@ -258,7 +262,8 @@ LOADHD DECT R10              (LOADHD: only the first >F4 bytes, the
        JMP  LSU
 LOADSV DECT R10
        MOV  R11,*R10
-       LI   R0,>4000
+       CLR  R3
+       LI   R0,PKLEN
        MOV  R0,@ULIM
        C    @SVMAG,@MAGIC
        JNE  LSX
@@ -310,7 +315,9 @@ UPM1   MOVB @S9(R4),@S9(R3)
        DEC  R2
        JNE  UPM1
        JMP  UPL
-LSX    MOV  *R10+,R11
+LSX    BL   @FARCAL            a whole game unpacked: the rooms'
+       DATA UNSQX,>6008        unused bytes back (zeros)
+       MOV  *R10+,R11
        RT
 
 *---------------------------------------------------------------

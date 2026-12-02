@@ -182,7 +182,7 @@ check('   Esc: "%s"' % row(ti, 11), row(ti, 11) == '   Game saved to disk ...')
 recs = files.get('DSK1.BCW2DSAVE', [])
 data = b''.join(recs)
 n = ti.rw(0xA242)
-segs = [('ram', 0xA454, 0x0B0C), ('ram', 0xB450, 0x0BB0), ('vdp', 0x0800, 0x1000), ('vdp', 0x2800, 0x0FD8)]
+segs = [('ram', 0xA454, 0x0B0C), ('ram', 0xB450, 0x0BB0), ('vdp', 0x2800, 0x0FD8)]
 stream = b''
 for kind, a, size in segs:
     stream += bytes(ti.ram[a:a + size] if kind == 'ram' else ti.vdp.ram[a:a + size])

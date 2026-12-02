@@ -3,9 +3,9 @@ bpset 6168,1,{logerror "SNDNOI ctl=%04X frames=%d sgq=%04X bk=%04X rm=%d r11=%04
 bpset 612C,1,{logerror "SNDTON per=%04X frames=%d sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",r13,r14,w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
 bpset 618A,1,{logerror "SNDOFF  bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
 bpset 62BE,1,{logerror "VOICE  voice=%d bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",r13,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
-bpset 7C30,(1)&&(w@a20a==6004),{logerror "GUNSND sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
-bpset 7BD2,(1)&&(w@a20a==6004),{logerror "SPKSHT sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
-bpset 7BA2,(1)&&(w@a20a==6004),{logerror "DOSPK  sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
-bpset 7C56,(1)&&(w@a20a==6004),{logerror "SPKNOI sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
+bpset 7C48,(1)&&(w@a20a==6004),{logerror "GUNSND sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
+bpset 7BEA,(1)&&(w@a20a==6004),{logerror "SPKSHT sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
+bpset 7BBA,(1)&&(w@a20a==6004),{logerror "DOSPK  sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
+bpset 7C6E,(1)&&(w@a20a==6004),{logerror "SPKNOI sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
 bpset 7BC6,(1)&&(w@a20a==6002),{logerror "SCRGRB sgq=%04X bk=%04X rm=%d r11=%04X s=%04X %04X t=%d\n",w@b410,w@a20a,w@a200,r11,w@r10,w@(r10+2),totalcycles;g}
 g

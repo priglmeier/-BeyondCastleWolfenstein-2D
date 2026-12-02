@@ -32,10 +32,20 @@ the reference for exact behavior.
   | Name table          | `>1800` | 768 B |
   | Sprite attributes A | `>1B00` | 128 B |
   | Sprite attributes B | `>1B80` | 128 B |
-  | Colors (3 thirds)   | `>2000` | 6 KB  |
+  | Colors (shared)     | `>2000` | 2 KB  |
   | Sprite patterns     | `>3800` | 2 KB  |
 
-- The same tile patterns and colors are loaded into all three thirds.
+- Each third has its own pattern table (VDP register 4 = `>03`), all
+  three holding the same patterns; the color table is shared (register
+  3 = `>9F`, one 2 KB table at `>2000`, so `>2800`-`>37D7` stays free for
+  the save). The real TMS9918A, in bitmap mode with fewer than three
+  pattern tables, shows sprites 8-31 that are in the top third again in
+  the thirds below (Greg's TI and testers, Dec 2026; JS99er emulates it,
+  MAME and the F18A do not, `tools/ti99harness.py` does). So every
+  pattern write also goes to `>0800` and `>1000`: `PAT3A` (redraw.asm,
+  bank 3) copies the whole first third after `TILESU` and after the
+  colored text (`TXLIST`, `WINTEL`), and `P3W` copies each new stamp
+  pattern (stamps.asm).
 
 ## Room layout (Option B)
 
@@ -473,13 +483,18 @@ the reference for exact behavior.
   `tools/pack.py`) into the memory left over:
   - RAM `>A454`-`>AF5F` and `>B450`-`>BFFF`
   (`>AF60`-`>AFFF` holds the status rows' 40-column copy, see Text)
-  - video memory `>0800`-`>17FF` and `>2800`-`>37D7`, free because the
-    three screen thirds share one pattern and color table (VDP registers
-    3 = `>9F`, 4 = `>00`). That leaves 96 tiles (patterns 160-255) for
-    the closet, body, desk and door-bar art, next to the 64 wall tiles
-    and the 96 font tiles.
-  In all about 15 KB; played bunkers pack to about 7-10 KB in about 2
-  seconds. A magic word (`>B5C2` at `>A240`), the packed length and a
+  - video memory `>2800`-`>37D7`, free because the three screen thirds
+    share one color table (VDP register 3 = `>9F`). (Until Dec 2026 they
+    also shared one pattern table and `>0800`-`>17FF` held part of the
+    save; see Display.) Patterns 160-255 are for the closet, body, desk
+    and door-bar art, next to the 64 wall tiles and the 96 font tiles.
+  In all 9,876 bytes. Bytes `>51`-`>7F` of rooms 1-63 are never used by
+  the game (only the room load and save copy them; zeros in every
+  bunker but the demo's), so `PACK` leaves them out (`SQZ`,
+  mainloop.asm: the bunker squeezed in place to 13,423 bytes) and
+  unpacking puts zeros back (`UNSQ`); `tools/pack.py` does the same.
+  Played bunkers pack to about 8.8-9 KB in about 2 seconds. Saves from
+  before Dec 2026 can't be read (the test disks were written again). A magic word (`>B5C2` at `>A240`), the packed length and a
   checksum tell whether a save is there. If a bunker does not fit, the
   bottom line shows "Not saved" and the game goes on (the older save is
   gone then, since packing writes over it).
@@ -543,7 +558,10 @@ the reference for exact behavior.
   the PC's `blast` sound (the same as the powder kegs: 10 crash bursts)
   with no screen flash (`BLASTQ`, actions.asm; `SCRGRQ`, objects.asm:
   `screen_garbage`'s timing with the screen left as it is; Greg, Nov
-  2026). The telegram's last row reads PRESS ENTER TO SAVE AND CONTINUE
+  2026). The win's save clears the rooms first (the next game builds or
+  copies its own bunker), so it holds only the variables and packs to a
+  few KB, which writes to the disk in a few seconds (Dec 2026).
+  The telegram's last row reads PRESS ENTER TO SAVE AND CONTINUE
   (32 columns); Return saves the game (`WINSAV`, exits.asm): the new
   skill level and nothing to resume (resumeGame 0), in memory and to
   DSK1, with the screen off (the disk uses the name table; no disk or a

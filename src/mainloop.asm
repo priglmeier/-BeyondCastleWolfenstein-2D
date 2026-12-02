@@ -1264,3 +1264,59 @@ DS60   MOVB @C_GUN_DIR,R0
        DATA SBMOVE,>600A
 DSRX    MOV  *R10+,R11
        RT
+
+*---------------------------------------------------------------
+* The save without the rooms' unused bytes (Dec 2026): bytes >51->7F
+* of rooms 1-63 are never used (zeros), so the packer leaves them out
+* and the bunker fits the save memory left with three pattern tables
+* (redraw.asm PAT3A). SQZ: S9 squeezed in place to PKLEN bytes (room 0,
+* then each room's >00->50 and >80->FF). UNSQ: back, with zeros.
+* UNSQX: UNSQ after LOADSV has unpacked a whole game (R3 = PKLEN;
+* not for LOADHD's variables or no save, R3 smaller). Change R0-R4.
+*---------------------------------------------------------------
+SQZ    LI   R0,S9+>100
+       LI   R1,S9+>100
+       LI   R4,63
+SQ1    MOV  R1,R2
+       LI   R3,>51
+SQ2    MOVB *R2+,*R0+
+       DEC  R3
+       JNE  SQ2
+       MOV  R1,R2
+       AI   R2,>80
+       LI   R3,>80
+SQ3    MOVB *R2+,*R0+
+       DEC  R3
+       JNE  SQ3
+       AI   R1,>100
+       DEC  R4
+       JNE  SQ1
+       RT
+UNSQX  CI   R3,PKLEN          (R3: LOADSV's bytes unpacked)
+       JL   USQX
+UNSQ   LI   R1,S9+>3F00        room 63 down to room 1, from the top
+       LI   R0,S9+PKLEN
+USQ1    MOV  R1,R2
+       AI   R2,>100
+       LI   R3,>80
+USQ2    DEC  R0
+       DEC  R2
+       MOVB *R0,*R2
+       DEC  R3
+       JNE  USQ2
+       LI   R3,>2F
+USQ3    DEC  R2
+       SB   *R2,*R2
+       DEC  R3
+       JNE  USQ3
+       LI   R3,>51
+USQ4    DEC  R0
+       DEC  R2
+       MOVB *R0,*R2
+       DEC  R3
+       JNE  USQ4
+       AI   R1,->100
+       CI   R1,S9
+       JNE  USQ1
+USQX    RT
+

@@ -352,7 +352,7 @@ STT2   MOVB *R2+,R0
        JEQ  STTNEW
        CI   R2,STSPR+72
        JNE  STT2
-       JMP  STTZ               (none left: the tile stays as it is)
+       B    @STTZ              (none left: the tile stays as it is)
 STTSH  AI   R2,-STKEY-2        shared: one more tile shows it
        SRL  R2,1
 STTSHC AB   @ONE,@STSPR(R2)
@@ -405,7 +405,8 @@ STT4   MOVB @VDPRD0,*R3+
        LI   R1,STREC+4
        LI   R0,8
 STT5   MOVB *R3+,R6
-       SOCB *R1+,R6
+       SOCB *R1,R6
+       MOVB R6,*R1+            (kept for the other thirds)
        MOVB R6,@VDPWD
        DEC  R0
        JNE  STT5
@@ -423,6 +424,12 @@ STT6   MOVB *R3+,R6            old color, or the stamp's color over the
 STT7   MOVB R6,@VDPWD
        DEC  R0
        JNE  STT6
+       MOV  R2,R0              TI: the pattern in the 2nd and 3rd thirds
+       AI   R0,STFST           too (redraw.asm P3W; the real 9918A
+       SLA  R0,3               shows sprites 8-31 again lower down with
+       LI   R1,STREC+4         one pattern table, Greg's TI, Dec 2026)
+       BL   @FARCAL
+       DATA P3W,>6006
        MOV  *R10+,R1
 STTNM  MOV  *R10+,R1           the name: the pattern; a stamp pattern
        DECT R10                it covers shows on one tile fewer

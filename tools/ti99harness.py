@@ -133,19 +133,34 @@ class VDP:
                 pat &= 0xFC
             sprites.append((y, x, pat, ec & 15))
         drawn = [[False] * 256 for _ in range(192)]
+        # the real TMS9918A's bug (as JS99er emulates it): in bitmap mode
+        # with fewer than three pattern tables (VR4 & 3 != 3), sprites 8-31
+        # are looked for on the line masked to the tables' thirds, so
+        # top-third sprites show again lower down (Greg's TI, Dec 2026)
+        bug = bitmap and (r[4] & 3) != 3
+        mask = ((r[4] & 3) << 6) | 0x3F
         for line in range(192):
             count = 0
-            for (y, x, pat, color) in sprites:
+            for i, (y, x, pat, color) in enumerate(sprites):
                 h = size * mag
-                if not (y <= line < y + h):
+                if bug and i >= 8:
+                    if y <= (line & mask) < y + h:
+                        ly = line & mask
+                    elif 64 <= line < 128 and y <= line < y + h:
+                        ly = line
+                    else:
+                        continue
+                elif not (y <= line < y + h):
                     continue
+                else:
+                    ly = line
                 count += 1
                 if count > 4:
                     self.status |= 0x40
                     break
                 if color == 0:
                     continue
-                row = (line - y) // mag
+                row = (ly - y) // mag
                 for px in range(size * mag):
                     sx = x + px
                     if not 0 <= sx < 256 or drawn[line][sx]:

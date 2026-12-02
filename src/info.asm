@@ -56,7 +56,9 @@ TX4    MOV  R7,R0              the name
 TX6    INC  R9
        ANDI R9,>FFFE
        JMP  TX1
-TXX    MOV  *R10+,R11
+TXX    BL   @FARCAL            TI: into the 2nd and 3rd thirds
+       DATA PAT3A,>6006
+       MOV  *R10+,R11
        RT
 
 * MNUCOL: the menu's headings in light blue, the help and info lines

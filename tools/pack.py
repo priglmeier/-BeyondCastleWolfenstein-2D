@@ -3,12 +3,38 @@
 Tokens: T < 80h: T+1 literal bytes follow.
         T >= 80h: a match of ((T >> 4) & 7) + 3 bytes (3-10) at offset
         ((T & 0Fh) << 8 | next byte) bytes back (1-4095).
-Matches are found with a 256-entry table indexed by a hash of 3 bytes."""
+Matches are found with a 256-entry table indexed by a hash of 3 bytes.
+
+Before packing, each room's unused bytes 51h-7Fh (rooms 1-63; room 0
+holds the variables) are left out: 16 KB becomes 13423 bytes (SQZ in
+src/mainloop.asm; Dec 2026, to fit the save in less memory). Unpacking
+puts them back as zeros (UNSQ)."""
+
+PKLEN = 256 + 63 * (0x51 + 0x80)        # 13423
+
+
+def squeeze(b):
+    out = bytearray(b[:256])
+    for r in range(1, 64):
+        out += b[r * 256:r * 256 + 0x51] + b[r * 256 + 0x80:r * 256 + 0x100]
+    return bytes(out)
+
+
+def expand(c):
+    out = bytearray(c[:256])
+    for r in range(1, 64):
+        p = 256 + (r - 1) * (0x51 + 0x80)
+        out += c[p:p + 0x51] + bytes(0x2F) + c[p + 0x51:p + 0x51 + 0x80]
+    return bytes(out)
 
 def hash3(a, b, c):
     return ((a << 2) ^ (b << 1) ^ c ^ (a >> 6)) & 0xFF
 
 def pack(src):
+    return pack_raw(squeeze(src) if len(src) == 0x4000 else src)
+
+
+def pack_raw(src):
     H = [0xFFFF] * 256
     out = bytearray()
     i, lit, lits = 0, 0, 0
@@ -44,6 +70,12 @@ def pack(src):
     return bytes(out)
 
 def unpack(data, n=0x4000):
+    if n >= 0x4000:
+        return expand(unpack_raw(data, PKLEN))
+    return unpack_raw(data, n)
+
+
+def unpack_raw(data, n):
     out = bytearray()
     p = 0
     while len(out) < n:
@@ -62,5 +94,5 @@ if __name__ == '__main__':
     for f in sorted(glob.glob(os.path.expanduser('~/bcw-oracle/traces/state_*_4000.bin'))):
         s = open(f, 'rb').read()[0x5B08 + 0x3000:0x5B08 + 0x7000]
         p = pack(s)
-        assert unpack(p) == s
+        assert unpack(p) == expand(squeeze(s))   # (bytes >51->7F: never used, zeros)
         print(os.path.basename(f), len(p))

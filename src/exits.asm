@@ -299,6 +299,10 @@ WINSAV DECT R10
        DATA SAVERM,>6002
        BL   @FARCAL
        DATA SAVEV,>6002
+       LI   R0,S9+>100         the rooms are not needed after a win (the
+WSZ    CLR  *R0+               menu builds or copies the next bunker):
+       MOV  R0,R0              zeros, so the save is only the variables
+       JNE  WSZ                (the skill level) and packs small (Dec 2026)
        BL   @FARCAL
        DATA PACK,>600A
        MOV  @STFULL,R0

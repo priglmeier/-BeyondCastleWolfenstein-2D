@@ -1028,9 +1028,6 @@ THLP   MOV  R3,R0
 CLLP   MOVB R4,@VDPWD
        DEC  R2
        JNE  CLLP
-       AI   R3,>0800
-       CI   R3,>0800
-       JLT  THLP
 *      the font: patterns 64-159, white on black
        CLR  R3
 FNLP   MOV  R3,R0
@@ -1047,9 +1044,6 @@ FNLP   MOV  R3,R0
 FNCL   MOVB R4,@VDPWD
        DEC  R2
        JNE  FNCL
-       AI   R3,>0800
-       CI   R3,>0800
-       JLT  FNLP
 *      the pass icons: patterns 238-242, the digits 1-5 black on a
 *      white box (placeholders until Greg draws them)
        LI   R0,PASPAT*8
@@ -1068,6 +1062,8 @@ BPI1   MOVB *R1+,R0
 BPI2   MOVB R0,@VDPWD
        DEC  R2
        JNE  BPI2
+       BL   @FARCAL            TI: the patterns into the 2nd and 3rd
+       DATA PAT3A,>6006        thirds too (redraw.asm; Dec 2026)
        MOV  *R10+,R11
        RT
 
@@ -2394,7 +2390,7 @@ FC2    A    R6,R4
 * VDP registers 0-7: Graphics II, 16K, display off, 16x16 sprites,
 * name >1800, colors >2000, patterns >0000, sprite attributes
 * >1B00, sprite patterns >3800, black backdrop
-VREGS  BYTE >02,>82,>06,>9F,>00,>36,>07,>01     one pattern and color table for all thirds
+VREGS  BYTE >02,>82,>06,>9F,>03,>36,>07,>01     three pattern tables, one color table
 
        COPY "gen/walls.asm"
        COPY "gen/font.asm"

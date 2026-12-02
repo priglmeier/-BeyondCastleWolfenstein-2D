@@ -32,12 +32,12 @@ for _ in range(100):
 ti.keys = {'FCTN', '9'}                  # Esc
 ti.run_until(L('PACK'), limit=5000000)
 ti.keys = set()
+bunker = bytes(ti.ram[0xC000:0x10000])   # (before PACK squeezes it, SQZ)
 cost = ti.run_until(L('PKEND'), limit=20000000)
-bunker = bytes(ti.ram[0xC000:0x10000])
 packed = pack.pack(bunker)
 ti.run_until(L('SVW'), limit=200000)
 n = ti.rw(0xA242)
-segs = [('ram', 0xA454, 0x0B0C), ('ram', 0xB450, 0x0BB0), ('vdp', 0x0800, 0x1000), ('vdp', 0x2800, 0x0FD8)]
+segs = [('ram', 0xA454, 0x0B0C), ('ram', 0xB450, 0x0BB0), ('vdp', 0x2800, 0x0FD8)]
 stream = b''
 for kind, a, size in segs:
     stream += bytes(ti.ram[a:a + size] if kind == 'ram' else ti.vdp.ram[a:a + size])

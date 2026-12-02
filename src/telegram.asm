@@ -57,7 +57,9 @@ WT4    MOV  R7,R0              the name
 WT6    INC  R9
        ANDI R9,>FFFE
        JMP  WT1
-WTX    MOV  *R10+,R11
+WTX    BL   @FARCAL            TI: into the 2nd and 3rd thirds
+       DATA PAT3A,>6006
+       MOV  *R10+,R11
        RT
 * WINTXT: row * 32 + column, color, the text; -1 at the end
 WINTXT DATA 0*32+11,>8100
